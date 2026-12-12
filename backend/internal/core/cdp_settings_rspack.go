@@ -27,7 +27,7 @@ const rspackSettingsModuleDiscovery = `async (require) => {
   }
   if (prefetchers.length !== 1) throw new Error("Codex Rspack settings prefetch module matches: " + prefetchers.length);
   await prefetchers[0]();
-  const matches = { registry: [], navigation: [], icons: [], routes: [] };
+  const matches = { registry: [], navigation: [], icons: [], routes: [], routeCache: [] };
   for (const [id, factory] of Object.entries(require.m)) {
     const cached = require.c[id];
     if (cached?.error) continue;
@@ -41,13 +41,16 @@ const rspackSettingsModuleDiscovery = `async (require) => {
     if (source.includes("dispatchHostMessage(") && source.includes("this.handlers")
         && source.includes("this.bufferedMessages") && source.includes("getInstance()")) {
       if (Object.values(require(id)).some(value => value && typeof value === "object"
-          && value.handlers instanceof Map
+          && value.handlers && typeof value.handlers === "object"
+          && value.bufferedMessages instanceof Map
           && typeof value.dispatchHostMessage === "function")) matches.navigation.push(id);
     }
-    if (/["']general-settings["']\s*:\s*\{\s*component\s*:/.test(source)
-        && /personalization\s*:\s*\{\s*component\s*:/.test(source)) matches.icons.push(id);
+    if (/["']general-settings["']\s*:\s*(?:[A-Za-z0-9_$]+\s*\(\s*)?\{\s*component\s*:/.test(source)
+        && /personalization\s*:\s*(?:[A-Za-z0-9_$]+\s*\(\s*)?\{\s*component\s*:/.test(source)) matches.icons.push(id);
     if (/path\s*:\s*["']\/settings["']/.test(source)
         && /path\s*:\s*["']\*["']/.test(source)) matches.routes.push(id);
+    if (source.includes("ownsPageScopes:") && source.includes("new WeakMap")
+        && source.includes(".matches")) matches.routeCache.push(id);
   }
   for (const [role, ids] of Object.entries(matches)) {
     if (ids.length !== 1) throw new Error("Codex Rspack settings " + role
@@ -101,6 +104,7 @@ func (s *rendererBridgeSession) ensureRspackSettingsAdapter(
 				Navigation string `json:"navigation"`
 				Icons      string `json:"icons"`
 				Routes     string `json:"routes"`
+				RouteCache string `json:"routeCache"`
 			} `json:"value"`
 		} `json:"result"`
 		ExceptionDetails *struct {
@@ -125,13 +129,16 @@ func (s *rendererBridgeSession) ensureRspackSettingsAdapter(
 		return nil, nil
 	}
 	if modules.URL == "" || modules.Registry == "" ||
-		modules.Navigation == "" || modules.Icons == "" || modules.Routes == "" {
+		modules.Navigation == "" || modules.Icons == "" || modules.Routes == "" || modules.RouteCache == "" {
 		return nil, errors.New("无法定位 Codex Rspack 设置模块，请检查模块适配")
 	}
 	if err := s.exposeSettingsIconRegistryInModule(ctx, modules.URL, modules.Icons); err != nil {
 		return nil, err
 	}
 	if err := s.exposeSettingsRouteRegistryInModule(ctx, modules.URL, modules.Routes); err != nil {
+		return nil, err
+	}
+	if err := s.exposeSettingsRouteCacheInModule(ctx, modules.URL, modules.RouteCache); err != nil {
 		return nil, err
 	}
 	if s.executionGeneration.Load() != generation {
@@ -142,12 +149,14 @@ func (s *rendererBridgeSession) ensureRspackSettingsAdapter(
 	s.settingsNavigationURL = modules.URL
 	s.settingsRegistryModuleID = modules.Registry
 	s.settingsNavigationModuleID = modules.Navigation
+	s.settingsRouteCacheKey = settingsRouteCacheKey
 	s.settingsAdapterGen = generation
 	s.settingsAdapterCached = true
 	return &SettingsAdapterConfiguration{
 		RegistryModuleURL: modules.URL, VisibilityModuleURL: modules.URL,
 		NavigationModuleURL: modules.URL, RegistryModuleID: modules.Registry,
 		NavigationModuleID: modules.Navigation, IconRegistryKey: settingsIconRegistryKey,
-		RouteRegistryKey: settingsRouteRegistryKey, Sections: sections,
+		RouteRegistryKey: settingsRouteRegistryKey, RouteCacheKey: settingsRouteCacheKey,
+		Sections: sections,
 	}, nil
 }

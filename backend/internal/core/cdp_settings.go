@@ -59,6 +59,7 @@ func (s *rendererBridgeSession) ensureSettingsAdapter(
 			NavigationModuleURL: s.settingsNavigationURL, IconRegistryKey: settingsIconRegistryKey,
 			RegistryModuleID: s.settingsRegistryModuleID, NavigationModuleID: s.settingsNavigationModuleID,
 			RouteRegistryKey: settingsRouteRegistryKey,
+			RouteCacheKey:    s.settingsRouteCacheKey,
 			Sections:         sections,
 		}, nil
 	}
@@ -74,6 +75,7 @@ func (s *rendererBridgeSession) ensureSettingsAdapter(
 	}
 	s.settingsRegistryModuleID = ""
 	s.settingsNavigationModuleID = ""
+	s.settingsRouteCacheKey = ""
 	settingsModuleURL, err := settingsAssetURL(assets, settingsPageScriptPattern)
 	if err != nil {
 		return nil, err

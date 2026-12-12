@@ -41,9 +41,9 @@ func installedCodexAssetURLs(ctx context.Context) ([]string, error) {
 	if appPath == "" {
 		return nil, errors.New("没有找到 Codex 应用，请启动 Codex 后重试")
 	}
-	archivePath := filepath.Join(appPath, "Contents", "Resources", "app.asar")
+	archivePath := filepath.Join(appPath, "Contents", "Resources", "webview.asar")
 	if runtime.GOOS == "windows" {
-		archivePath = filepath.Join(filepath.Dir(appPath), "resources", "app.asar")
+		archivePath = filepath.Join(filepath.Dir(appPath), "resources", "webview.asar")
 	}
 	file, err := os.Open(archivePath)
 	if err != nil {

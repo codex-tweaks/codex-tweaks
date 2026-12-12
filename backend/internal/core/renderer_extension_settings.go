@@ -36,6 +36,7 @@ type SettingsAdapterConfiguration struct {
 	NavigationModuleID  string                   `json:"navigationModuleId,omitempty"`
 	IconRegistryKey     string                   `json:"iconRegistryKey"`
 	RouteRegistryKey    string                   `json:"routeRegistryKey"`
+	RouteCacheKey       string                   `json:"routeCacheKey,omitempty"`
 	Sections            []RuntimeSettingsSection `json:"sections"`
 }
 

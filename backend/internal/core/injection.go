@@ -186,6 +186,7 @@ func injectionScriptWithRendererBridge(
     let groupRegistry = null;
     let navigationBus = null;
     let settingsRouteRegistries = [];
+    let routeMatchCache = null;
     let adapterDisposed = false;
 
     const originalArrayMapDescriptor = Object.getOwnPropertyDescriptor(Array.prototype, "map");
@@ -246,6 +247,17 @@ func injectionScriptWithRendererBridge(
         throw new Error("Codex settings route registry unavailable");
       }
       settingsRouteRegistries = registries;
+      const cache = configuration.routeCacheKey ? globalThis[configuration.routeCacheKey] : null;
+      routeMatchCache = cache instanceof WeakMap ? cache : null;
+    };
+    const invalidateRouteMatchCache = () => {
+      if (!routeMatchCache) return;
+      for (const entry of settingsRouteRegistries) {
+        if (!Array.isArray(entry.cacheKeys)) continue;
+        for (const key of entry.cacheKeys) {
+          routeMatchCache.delete(key);
+        }
+      }
     };
     const installRoute = (descriptor) => {
       if (routeElements.has(descriptor.slug)) return;
@@ -282,6 +294,7 @@ func injectionScriptWithRendererBridge(
         installed.push({ children, routeElement });
       }
       routeElements.set(descriptor.slug, installed);
+      invalidateRouteMatchCache();
     };
     const removeRoute = (slug) => {
       const installed = routeElements.get(slug);
@@ -291,6 +304,7 @@ func injectionScriptWithRendererBridge(
         if (index >= 0) children.splice(index, 1);
       }
       routeElements.delete(slug);
+      invalidateRouteMatchCache();
     };
 
     const labelMessage = (descriptor) => Object.freeze({

@@ -108,6 +108,7 @@ type rendererBridgeSession struct {
 	settingsNavigationURL      string
 	settingsRegistryModuleID   string
 	settingsNavigationModuleID string
+	settingsRouteCacheKey      string
 	settingsAdapterError       error
 	settingsAdapterRetryAt     time.Time
 	settingsAdapterLoggedError string

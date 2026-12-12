@@ -722,7 +722,8 @@ func TestCustomBackgroundSettingsRouteLive(t *testing.T) {
           const appModule = await %s;
           const bus = Object.values(appModule).find((value) =>
             value && typeof value === "object"
-            && value.handlers instanceof Map
+            && value.handlers && typeof value.handlers === "object"
+            && value.bufferedMessages instanceof Map
             && typeof value.dispatchHostMessage === "function"
           );
           if (!bus) throw new Error("Codex navigation bus unavailable");
@@ -746,7 +747,8 @@ func TestCustomBackgroundSettingsRouteLive(t *testing.T) {
           const appModule = await %s;
           const bus = Object.values(appModule).find((value) =>
             value && typeof value === "object"
-            && value.handlers instanceof Map
+            && value.handlers && typeof value.handlers === "object"
+            && value.bufferedMessages instanceof Map
             && typeof value.dispatchHostMessage === "function"
           );
           bus?.dispatchHostMessage({ type: "navigate-back" });
